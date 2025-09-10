@@ -1,0 +1,60 @@
+import { FC, useMemo } from 'react';
+import { useDispatch, useSelector } from '../../services/store';
+import { TConstructorIngredient } from '@utils-types';
+import { BurgerConstructorUI } from '@ui';
+import { createOrder } from '../../services/slices/order-slice';
+import { clearOrder } from '../../services/slices/order-slice';
+import { clearConstructor } from '../../services/slices/burger-сonstructor-slice';
+
+export const BurgerConstructor: FC = () => {
+  const dispatch = useDispatch();
+
+  const constructorItems = useSelector((state) => state.burgerConstructor);
+  const orderRequest = useSelector((state) => state.order.loading);
+  const orderModalData = useSelector((state) => state.order.orderData);
+
+  const onOrderClick = () => {
+    if (!constructorItems.bun || orderRequest) return;
+    const ingredientsIds = [
+      constructorItems.bun._id,
+      ...constructorItems.ingredients.map(
+        (item: TConstructorIngredient) => item._id
+      ),
+      constructorItems.bun._id
+    ];
+
+    dispatch(createOrder(ingredientsIds))
+      .unwrap()
+      .then(() => {
+        dispatch(clearConstructor());
+      })
+      .catch((error) => {
+        console.error('Ошибка:', error);
+      });
+  };
+
+  const closeOrderModal = () => {
+    dispatch(clearOrder());
+  };
+
+  const price = useMemo(
+    () =>
+      (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
+      constructorItems.ingredients.reduce(
+        (s: number, v: TConstructorIngredient) => s + v.price,
+        0
+      ),
+    [constructorItems]
+  );
+
+  return (
+    <BurgerConstructorUI
+      price={price}
+      orderRequest={orderRequest}
+      constructorItems={constructorItems}
+      orderModalData={orderModalData}
+      onOrderClick={onOrderClick}
+      closeOrderModal={closeOrderModal}
+    />
+  );
+};
